@@ -1,0 +1,30 @@
+{
+  "name": "ephan-platform",
+  "version": "0.1.0",
+  "description": "Ephan Technologies Integrated Digital Ecosystem.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ephan001/ephan-platform.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ephan001/ephan-platform/issues"
+  },
+  "homepage": "https://github.com/ephan001/ephan-platform#readme",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ]
+}
