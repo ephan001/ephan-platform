@@ -1,0 +1,1581 @@
+
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+  DISABLED
+}
+
+
+model User {
+  id                       String                   @id @onCreate(uuid())
+  email                    String                   @unique
+  passwordHash             String
+  firstName                String
+  lastName                 String
+  phone                    String?
+  avatarUrl                String?
+  status                   UserStatus               @default(INVITED)
+  emailVerifiedAt          DateTime?
+  lastLoginAt              DateTime?
+
+  roles                    UserRole[]
+  auditLogs                AuditLog[]
+  clientProfile            ClientProfile?
+  adminProfile             AdminProfile?
+  passwordResetTokens      PasswordResetToken[]
+  emailVerificationTokens  EmailVerificationToken[]
+  sessions                 UserSession[]
+
+  projectAssignments       ProjectTeamMember[]
+  organizationMemberships  ClientOrganizationMember[]
+
+  projectProgressUpdates   ClientProjectProgress[]
+  projectUpdates           ClientProjectUpdate[]
+  uploadedProjectDocuments ClientProjectDocument[]
+  uploadedProjectDocumentVersions ClientProjectDocumentVersion[]
+
+  createdTasks             ProjectTask[]             @relation("TaskCreator")
+  taskAssignments          ProjectTaskAssignment[]
+  taskComments             ProjectTaskComment[]
+
+  reportedRisks            ProjectRisk[]             @relation("RiskReporter")
+  ownedRisks               ProjectRisk[]             @relation("RiskOwner")
+  reportedIssues           ProjectIssue[]            @relation("IssueReporter")
+  assignedIssues           ProjectIssue[]            @relation("IssueAssignee")
+
+  projectActivities        ProjectActivity[]
+
+  createdChannels          TeamChannel[]             @relation("ChannelCreator")
+  channelMemberships       TeamChannelMember[]
+  sentMessages             TeamMessage[]             @relation("MessageSender")
+  messageReactions         TeamReaction[]
+  createdConversations     TeamConversation[]        @relation("ConversationCreator")
+  conversationMemberships  TeamConversationMember[]
+
+  createdDesignReviews     DesignReview[]            @relation("DesignReviewCreator")
+  assignedDesignReviews    DesignReview[]            @relation("DesignReviewAssignee")
+  designReviewComments     DesignReviewComment[]
+  contentRevisions  ContentRevision[]  @relation("ContentRevisionAuthor")
+  contentWorkflows  ContentWorkflow[]  @relation("ContentWorkflowPerformer")
+
+  authoredKnowledgeArticles KnowledgeArticle[]       @relation("KnowledgeArticleAuthor")
+  knowledgeRevisions       KnowledgeArticleRevision[] @relation("KnowledgeRevisionAuthor")
+
+  notifications            Notification[]            @relation("NotificationRecipient")
+  triggeredNotifications   Notification[]            @relation("NotificationActor")
+
+  priceChanges      PriceHistory[]     @relation("PriceHistoryChanger")
+  assignedEnquiries CustomerEnquiry[]  @relation("EnquiryAssignee")
+
+  createdAt                DateTime                  @default(now()) @onCreate(now())
+  updatedAt                temporal.UpdatedAt
+
+  @@index([status])
+}
+
+
+model Role {
+  id          String           @id @onCreate(uuid())
+  name        String           @unique
+  description String?
+  isSystem    Boolean          @default(false)
+  users       UserRole[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+}
+
+model Permission {
+  id          String           @id @onCreate(uuid())
+  key         String           @unique
+  description String?
+  roles       RolePermission[]
+  createdAt   DateTime         @default(now()) @onCreate(now())
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now()) @onCreate(now())
+  user       User     @relation(fields: [userId], references: [id])
+  role       Role     @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model AuditLog {
+  id         String   @id @onCreate(uuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+  user       User?    @relation(fields: [userId], references: [id])
+  createdAt  DateTime @default(now()) @onCreate(now())
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+enum ProjectDocumentCategory {
+  CONTRACT
+  PROPOSAL
+  REQUIREMENTS
+  DESIGN
+  REPORT
+  DELIVERABLE
+  INVOICE
+  MEETING_NOTES
+  TECHNICAL_DOCUMENTATION
+  OTHER
+}
+
+enum ProjectMilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  DELAYED
+  CANCELLED
+}
+
+enum ProjectDeliverableStatus {
+  PLANNED
+  IN_PROGRESS
+  INTERNAL_REVIEW
+  CLIENT_REVIEW
+  APPROVED
+  REJECTED
+  DELIVERED
+}
+
+enum WorkflowTemplateType {
+  WEBSITE
+  WEB_APPLICATION
+  MOBILE_APPLICATION
+  DESKTOP_APPLICATION
+  CUSTOM_SOFTWARE
+  MAINTENANCE
+  GENERAL
+}
+
+enum ProjectStageStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  BLOCKED
+  IN_REVIEW
+  COMPLETED
+  SKIPPED
+}
+
+enum OrganizationMemberRole {
+  OWNER
+  ADMIN
+  PROJECT_MANAGER
+  MEMBER
+  BILLING
+}
+
+enum ProjectTeamRole {
+  PROJECT_LEAD
+  PROJECT_MANAGER
+  DEVELOPER
+  DESIGNER
+  TESTER
+  BUSINESS_ANALYST
+  SUPPORT
+  OBSERVER
+}
+
+enum ClientProjectStatus {
+  PROPOSED
+  PLANNING
+  IN_PROGRESS
+  ON_HOLD
+  IN_REVIEW
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectVisibility {
+  CLIENT_VISIBLE
+  INTERNAL_ONLY
+}
+
+enum PublishingStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum WorkflowAction {
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PUBLISHED
+  RESTORED
+}
+
+model SiteLanguage {
+  id           String            @id @onCreate(uuid())
+  code         String            @unique
+  name         String
+  nativeName   String
+  isDefault    Boolean           @default(false)
+  isEnabled    Boolean           @default(true)
+  createdAt    DateTime          @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+  translations PageTranslation[]
+}
+
+model Page {
+  id           String             @id @onCreate(uuid())
+  internalName String
+  pageType     String
+  status       PublishingStatus   @default(DRAFT)
+  isHomepage   Boolean            @default(false)
+  sections     PageSection[]
+  translations PageTranslation[]
+  revisions    ContentRevision[]
+  scheduledPublishAt DateTime?
+  publishedAt        DateTime?
+  expiresAt          DateTime?
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  @@index([status])
+  @@index([status, scheduledPublishAt])
+  @@index([pageType])
+}
+
+model PageTranslation {
+  id              String       @id @onCreate(uuid())
+  pageId          String
+  languageId      String
+  title           String
+  slug            String
+  metaTitle       String?
+  metaDescription String?
+  contentSummary  String?
+  page            Page         @relation(fields: [pageId], references: [id])
+  language        SiteLanguage @relation(fields: [languageId], references: [id])
+  createdAt       DateTime     @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+
+  @@unique([pageId, languageId])
+  @@unique([languageId, slug])
+}
+
+model PageSection {
+  id          String   @id @onCreate(uuid())
+  pageId      String
+  sectionType String
+  name        String
+  content     Json
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  page        Page     @relation(fields: [pageId], references: [id])
+  createdAt   DateTime @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([pageId, sortOrder])
+}
+
+model NavigationMenu {
+  id        String           @id @onCreate(uuid())
+  name      String
+  location  String
+  items     NavigationItem[]
+  createdAt DateTime         @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  @@unique([name, location])
+}
+
+model NavigationItem {
+  id        String         @id @onCreate(uuid())
+  menuId    String
+  parentId  String?
+  parent   NavigationItem?  @relation("NavigationHierarchy", fields: [parentId], references: [id])
+  children NavigationItem[] @relation("NavigationHierarchy")
+  label     String
+  url       String?
+  sortOrder Int            @default(0)
+  isVisible Boolean        @default(true)
+  menu      NavigationMenu @relation(fields: [menuId], references: [id])
+  createdAt DateTime       @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  @@index([menuId, sortOrder])
+  @@index([parentId])
+}
+
+model MediaAsset {
+  id           String   @id @onCreate(uuid())
+  fileName     String
+  originalName String
+  mimeType     String
+  fileSize     Int
+  storageKey   String   @unique
+  storageUrl   String?
+  altText      String?
+  caption      String?
+  width        Int?
+  height       Int?
+  projectDocument ClientProjectDocument?
+  documentVersion ClientProjectDocumentVersion?
+  teamMessageAttachments TeamMessageAttachment[]
+  platformMedia   PlatformMedia[]   @relation("PlatformMediaAsset")
+  portfolioMedia  PortfolioMedia[]  @relation("PortfolioMediaAsset")
+  enquiryAttachments EnquiryAttachment[]
+  uploadedAt   DateTime @default(now()) @onCreate(now())
+
+  @@index([mimeType])
+}
+
+model ContentRevision {
+  id          String   @id @onCreate(uuid())
+  pageId      String
+  version     Int
+  snapshot    Json
+  changeNote  String?
+  createdById String?
+  createdBy User? @relation("ContentRevisionAuthor", fields: [createdById], references: [id])
+  page        Page     @relation(fields: [pageId], references: [id])
+  createdAt   DateTime @default(now()) @onCreate(now())
+
+  @@unique([pageId, version])
+  @@index([createdAt])
+}
+
+model ContentWorkflow {
+  id          String         @id @onCreate(uuid())
+  entityType  String
+  entityId    String
+  action      WorkflowAction
+  comment     String?
+  performedById   String?
+  performedByUser User?   @relation("ContentWorkflowPerformer", fields: [performedById], references: [id])
+  createdAt   DateTime       @default(now()) @onCreate(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+enum BillingType {
+  ONE_TIME
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  CUSTOM
+  QUOTE_ONLY
+}
+
+enum EnquiryStatus {
+  NEW
+  UNDER_REVIEW
+  QUOTATION_PREPARED
+  QUOTATION_SENT
+  ACCEPTED
+  DECLINED
+  CLOSED
+}
+
+model ServiceCategory {
+  id          String    @id @onCreate(uuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  services    Service[]
+  createdAt   DateTime  @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+}
+
+model Service {
+  id               String            @id @onCreate(uuid())
+  categoryId       String
+  name             String
+  slug             String            @unique
+  shortDescription String?
+  description      String?
+  isPublished      Boolean           @default(false)
+  isFeatured       Boolean           @default(false)
+  sortOrder        Int               @default(0)
+  category         ServiceCategory   @relation(fields: [categoryId], references: [id])
+  packages         ServicePackage[]
+  maintenancePlans MaintenancePlan[]
+  createdAt        DateTime          @default(now()) @onCreate(now())
+  updatedAt        temporal.UpdatedAt
+
+  @@index([categoryId, sortOrder])
+  @@index([isPublished])
+}
+
+model ServicePackage {
+  id           String         @id @onCreate(uuid())
+  serviceId    String
+  name         String
+  description  String?
+  features     Json
+  billingType  BillingType    @default(QUOTE_ONLY)
+  price        Decimal?
+  currency     String?
+  isActive     Boolean        @default(true)
+  sortOrder    Int            @default(0)
+  service      Service        @relation(fields: [serviceId], references: [id])
+  priceHistory PriceHistory[]
+  createdAt    DateTime       @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  @@index([serviceId, sortOrder])
+}
+
+model MaintenancePlan {
+  id          String       @id @onCreate(uuid())
+  serviceId   String?
+  name        String
+  description String?
+  features    Json
+  billingType BillingType  @default(MONTHLY)
+  price       Decimal?
+  currency    String?
+  isActive    Boolean      @default(true)
+  service     Service?     @relation(fields: [serviceId], references: [id])
+  priceHistory PriceHistory[]
+  createdAt   DateTime     @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([serviceId])
+}
+
+model PriceHistory {
+  id               String          @id @onCreate(uuid())
+  packageId        String?
+  maintenancePlanId String?
+  oldPrice         Decimal?
+  newPrice         Decimal?
+  currency         String
+  changedById      String?
+  changeNote       String?
+  effectiveAt      DateTime        @default(now()) @onCreate(now())
+
+  package          ServicePackage? @relation(fields: [packageId], references: [id])
+  maintenancePlan  MaintenancePlan? @relation(fields: [maintenancePlanId], references: [id])
+  changedBy        User?           @relation("PriceHistoryChanger", fields: [changedById], references: [id])
+
+  @@index([packageId, effectiveAt])
+  @@index([maintenancePlanId, effectiveAt])
+}
+
+model CustomerEnquiry {
+  id             String          @id @onCreate(uuid())
+  reference      String          @unique
+  customerName   String
+  email          String
+  phone          String?
+  company        String?
+  message        String
+  budget         Decimal?
+  budgetCurrency String?
+  status         EnquiryStatus   @default(NEW)
+  assignedToId   String?
+  assignedTo User? @relation("EnquiryAssignee", fields: [assignedToId], references: [id])
+  internalNotes  String?
+  followUpAt     DateTime?
+  attachments EnquiryAttachment[]
+  services       EnquiryService[]
+  createdAt      DateTime        @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@index([assignedToId])
+}
+
+model EnquiryService {
+  id          String          @id @onCreate(uuid())
+  enquiryId   String
+  serviceName String
+  description String?
+  enquiry     CustomerEnquiry @relation(fields: [enquiryId], references: [id])
+
+  @@index([enquiryId])
+}
+
+model ClientProfile {
+  id             String             @id @onCreate(uuid())
+  userId         String             @unique
+  organizationId String?
+  businessName   String?
+  businessNumber String?
+  country        String?
+  address        String?
+  user           User               @relation(fields: [userId], references: [id])
+  organization   ClientOrganization? @relation(fields: [organizationId], references: [id])
+  createdAt      DateTime           @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([organizationId])
+}
+
+model AdminProfile {
+  id         String   @id @onCreate(uuid())
+  userId     String   @unique
+  employeeId String?  @unique
+  jobTitle   String?
+  department String?
+  user       User     @relation(fields: [userId], references: [id])
+  createdAt  DateTime @default(now()) @onCreate(now())
+  updatedAt  temporal.UpdatedAt
+}
+
+model PasswordResetToken {
+  id        String    @id @onCreate(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id])
+  createdAt DateTime  @default(now()) @onCreate(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @onCreate(uuid())
+  userId    String
+  tokenHash String    @unique
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id])
+  createdAt DateTime  @default(now()) @onCreate(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model UserSession {
+  id           String    @id @onCreate(uuid())
+  userId       String
+  tokenHash    String    @unique
+  ipAddress    String?
+  userAgent    String?
+  deviceName   String?
+  lastActiveAt DateTime  @default(now()) @onCreate(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  user         User      @relation(fields: [userId], references: [id])
+  createdAt    DateTime  @default(now()) @onCreate(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+enum PlatformOwnership {
+  EPHAN_OWNED
+  CLIENT_OWNED
+}
+
+enum PlatformStatus {
+  DEVELOPMENT
+  ACTIVE
+  MAINTENANCE
+  RETIRED
+}
+
+enum PortfolioVisibility {
+  PUBLIC
+  PRIVATE
+  UNLISTED
+}
+
+model Platform {
+  id              String           @id @onCreate(uuid())
+  name            String
+  slug            String           @unique
+  tagline         String?
+  description     String?
+  ownership       PlatformOwnership
+  status          PlatformStatus   @default(DEVELOPMENT)
+  logoUrl         String?
+  websiteUrl      String?
+  demoUrl         String?
+  documentationUrl String?
+  isFeatured      Boolean          @default(false)
+  sortOrder       Int              @default(0)
+  features        PlatformFeature[]
+  technologies    PlatformTechnology[]
+  media           PlatformMedia[]
+  portfolioProjects PortfolioProject[]
+  createdAt       DateTime         @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+
+  @@index([ownership])
+  @@index([status])
+  @@index([isFeatured, sortOrder])
+}
+
+model PlatformFeature {
+  id          String   @id @onCreate(uuid())
+  platformId  String
+  title       String
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  platform    Platform @relation(fields: [platformId], references: [id])
+  createdAt   DateTime @default(now()) @onCreate(now())
+
+  @@index([platformId, sortOrder])
+}
+
+model PlatformTechnology {
+  id         String   @id @onCreate(uuid())
+  platformId String
+  name       String
+  category   String?
+  platform   Platform @relation(fields: [platformId], references: [id])
+  createdAt  DateTime @default(now()) @onCreate(now())
+
+  @@index([platformId])
+}
+
+model PlatformMedia {
+  id           String    @id @onCreate(uuid())
+  platformId   String
+  mediaAssetId String?
+  mediaUrl     String
+  mediaType    String
+  altText      String?
+  caption      String?
+  sortOrder    Int       @default(0)
+
+  platform     Platform   @relation(fields: [platformId], references: [id])
+  mediaAsset   MediaAsset? @relation("PlatformMediaAsset", fields: [mediaAssetId], references: [id])
+
+  createdAt    DateTime  @default(now()) @onCreate(now())
+
+  @@index([platformId, sortOrder])
+  @@index([mediaAssetId])
+}
+
+model PortfolioCategory {
+  id          String             @id @onCreate(uuid())
+  name        String             @unique
+  slug        String             @unique
+  description String?
+  sortOrder   Int                @default(0)
+  isActive    Boolean            @default(true)
+  projects    PortfolioProject[]
+  createdAt   DateTime           @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+}
+
+model PortfolioProject {
+  id              String             @id @onCreate(uuid())
+  categoryId      String
+  platformId      String?
+  title           String
+  slug            String             @unique
+  clientName      String?
+  shortDescription String?
+  description     String?
+  visibility      PortfolioVisibility @default(PRIVATE)
+  status          PublishingStatus   @default(DRAFT)
+  projectUrl      String?
+  startDate       DateTime?
+  completionDate  DateTime?
+  isFeatured      Boolean            @default(false)
+  sortOrder       Int                @default(0)
+  category        PortfolioCategory  @relation(fields: [categoryId], references: [id])
+  platform        Platform?          @relation(fields: [platformId], references: [id])
+  technologies    PortfolioTechnology[]
+  media           PortfolioMedia[]
+  caseStudy       PortfolioCaseStudy?
+  createdAt       DateTime           @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+
+  @@index([categoryId, sortOrder])
+  @@index([platformId])
+  @@index([visibility, status])
+  @@index([isFeatured, sortOrder])
+}
+
+model PortfolioTechnology {
+  id        String          @id @onCreate(uuid())
+  projectId String
+  name      String
+  category  String?
+  project   PortfolioProject @relation(fields: [projectId], references: [id])
+  createdAt DateTime        @default(now()) @onCreate(now())
+
+  @@index([projectId])
+}
+
+model PortfolioMedia {
+  id           String    @id @onCreate(uuid())
+  projectId    String
+  mediaAssetId String?
+  mediaUrl     String
+  mediaType    String
+  altText      String?
+  caption      String?
+  sortOrder    Int       @default(0)
+
+  project      PortfolioProject @relation(fields: [projectId], references: [id])
+  mediaAsset   MediaAsset?      @relation("PortfolioMediaAsset", fields: [mediaAssetId], references: [id])
+
+  createdAt    DateTime  @default(now()) @onCreate(now())
+
+  @@index([projectId, sortOrder])
+  @@index([mediaAssetId])
+}
+
+model PortfolioCaseStudy {
+  id              String          @id @onCreate(uuid())
+  projectId       String          @unique
+  challenge       String?
+  solution        String?
+  implementation  String?
+  results         Json?
+  testimonial     String?
+  testimonialBy   String?
+  project         PortfolioProject @relation(fields: [projectId], references: [id])
+  createdAt       DateTime        @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+}
+
+model ClientOrganization {
+  id             String          @id @onCreate(uuid())
+  name           String
+  legalName      String?
+  businessNumber String?
+  country        String?
+  address        String?
+  websiteUrl     String?
+  logoUrl        String?
+  active         Boolean         @default(true)
+
+  profiles       ClientProfile[]
+  members        ClientOrganizationMember[]
+  projects       ClientProject[]
+
+  createdAt      DateTime        @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([name])
+  @@index([active])
+}
+
+model ClientOrganizationMember {
+  id             String                  @id @onCreate(uuid())
+  organizationId String
+  userId         String
+  role           OrganizationMemberRole @default(MEMBER)
+  active         Boolean                 @default(true)
+  organization   ClientOrganization     @relation(fields: [organizationId], references: [id])
+  user           User                   @relation(fields: [userId], references: [id])
+  projectMemberships ClientProjectMember[]
+  createdAt      DateTime                @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@index([organizationId, active])
+}
+
+
+model ClientProject {
+  id              String              @id @onCreate(uuid())
+  organizationId  String
+  name            String
+  reference       String              @unique
+  description     String?
+  objectives      String?
+  status          ClientProjectStatus @default(PROPOSED)
+  visibility      ProjectVisibility   @default(CLIENT_VISIBLE)
+  progressPercent NumericBigNumber(5, 2) @default(0)
+  startDate       DateTime?
+  targetEndDate   DateTime?
+  actualEndDate   DateTime?
+
+  organization    ClientOrganization @relation(fields: [organizationId], references: [id])
+  teamMembers     ProjectTeamMember[]
+  teamChannels TeamChannel[]
+  designReviews DesignReview[]
+  clientProjectMemberships ClientProjectMember[]
+
+  workflowTemplateId String?
+  workflowTemplate   SDLCWorkflowTemplate? @relation(fields: [workflowTemplateId], references: [id])
+  workflowStages     ClientProjectStage[]
+  milestones         ClientProjectMilestone[]
+  deliverables       ClientProjectDeliverable[]
+  progressHistory    ClientProjectProgress[]
+  updates            ClientProjectUpdate[]
+  documents          ClientProjectDocument[]
+
+  tasks              ProjectTask[]
+  risks              ProjectRisk[]
+  issues             ProjectIssue[]
+  activities         ProjectActivity[]
+
+  createdAt          DateTime @default(now()) @onCreate(now())
+  updatedAt          temporal.UpdatedAt
+
+  @@index([organizationId, status])
+  @@index([status])
+  @@index([visibility])
+}
+
+
+model ProjectTeamMember {
+  id         String          @id @onCreate(uuid())
+  projectId  String
+  userId     String
+  role       ProjectTeamRole @default(DEVELOPER)
+  active     Boolean         @default(true)
+  assignedAt DateTime        @default(now()) @onCreate(now())
+
+  project    ClientProject   @relation(fields: [projectId], references: [id])
+  user       User            @relation(fields: [userId], references: [id])
+
+  @@unique([projectId, userId])
+  @@index([userId, active])
+  @@index([projectId, active])
+}
+
+model SDLCWorkflowTemplate {
+  id          String               @id @onCreate(uuid())
+  name        String
+  description String?
+  type        WorkflowTemplateType @default(GENERAL)
+  active      Boolean              @default(true)
+  isDefault   Boolean              @default(false)
+  stages      SDLCWorkflowStage[]
+  projects ClientProject[]
+  createdAt   DateTime             @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([type, active])
+  @@index([isDefault])
+}
+
+model SDLCWorkflowStage {
+  id            String               @id @onCreate(uuid())
+  templateId    String
+  name          String
+  description   String?
+  sortOrder     Int                  @default(0)
+  weightPercent Int
+  isRequired    Boolean              @default(true)
+
+  template      SDLCWorkflowTemplate @relation(fields: [templateId], references: [id])
+
+  createdAt     DateTime             @default(now()) @onCreate(now())
+  updatedAt     temporal.UpdatedAt
+
+  @@unique([templateId, sortOrder])
+  @@index([templateId])
+}
+
+model ClientProjectStage {
+  id               String             @id @onCreate(uuid())
+  projectId        String
+  name             String
+  description      String?
+  sortOrder        Int                @default(0)
+  weightPercent    Int
+  status           ProjectStageStatus @default(NOT_STARTED)
+  completionPercent NumericBigNumber(5, 2) @default(0)
+  isRequired       Boolean            @default(true)
+  clientVisible    Boolean            @default(true)
+  startedAt        DateTime?
+  completedAt      DateTime?
+  notes            String?
+
+  project          ClientProject      @relation(fields: [projectId], references: [id])
+
+  createdAt        DateTime           @default(now()) @onCreate(now())
+  updatedAt        temporal.UpdatedAt
+
+  @@unique([projectId, sortOrder])
+  @@index([projectId, status])
+}
+
+model ClientProjectMilestone {
+  id             String                 @id @onCreate(uuid())
+  projectId      String
+  title          String
+  description    String?
+  status         ProjectMilestoneStatus @default(PENDING)
+  sortOrder      Int                    @default(0)
+  startDate      DateTime?
+  dueDate        DateTime?
+  completedAt    DateTime?
+  clientVisible  Boolean                @default(true)
+  notes          String?
+
+  project        ClientProject          @relation(fields: [projectId], references: [id])
+
+  createdAt      DateTime               @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([projectId, status])
+  @@index([dueDate])
+}
+
+model ClientProjectDeliverable {
+  id             String                  @id @onCreate(uuid())
+  projectId      String
+  title          String
+  description    String?
+  status         ProjectDeliverableStatus @default(PLANNED)
+  version        String?
+  dueDate        DateTime?
+  submittedAt    DateTime?
+  approvedAt     DateTime?
+  deliveredAt    DateTime?
+  clientVisible  Boolean                 @default(true)
+  notes          String?
+
+  project        ClientProject           @relation(fields: [projectId], references: [id])
+
+  createdAt      DateTime                @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([projectId, status])
+  @@index([dueDate])
+}
+
+model ClientProjectProgress {
+  id                      String        @id @onCreate(uuid())
+  projectId               String
+  changedByUserId          String?
+  previousProgressPercent NumericBigNumber(5, 2)?
+  progressPercent         NumericBigNumber(5, 2)
+  changeReason            String?
+  notes                   String?
+  clientVisible            Boolean       @default(true)
+  recordedAt               DateTime      @default(now()) @onCreate(now())
+
+  project                  ClientProject @relation(fields: [projectId], references: [id])
+  changedBy                User?         @relation(fields: [changedByUserId], references: [id])
+
+  @@index([projectId, recordedAt])
+  @@index([changedByUserId])
+}
+
+model ClientProjectUpdate {
+  id             String        @id @onCreate(uuid())
+  projectId      String
+  authorId       String?
+  title          String
+  content        String
+  clientVisible  Boolean       @default(false)
+  publishedAt    DateTime?
+  author         User?         @relation(fields: [authorId], references: [id])
+  project        ClientProject @relation(fields: [projectId], references: [id])
+  createdAt      DateTime      @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([projectId, publishedAt])
+  @@index([authorId])
+  @@index([clientVisible])
+}
+
+model ClientProjectDocument {
+  id             String                  @id @onCreate(uuid())
+  projectId      String
+  mediaAssetId   String                  @unique
+  uploadedById   String?
+  title          String
+  description    String?
+  category       ProjectDocumentCategory @default(OTHER)
+  currentVersionNumber Int @default(1)
+  clientVisible  Boolean                 @default(false)
+  uploadedBy     User?                   @relation(fields: [uploadedById], references: [id])
+  project        ClientProject           @relation(fields: [projectId], references: [id])
+  mediaAsset     MediaAsset              @relation(fields: [mediaAssetId], references: [id])
+  versions ClientProjectDocumentVersion[]
+  createdAt      DateTime                @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([projectId, category])
+  @@index([projectId, clientVisible])
+  @@index([uploadedById])
+}
+
+model ClientProjectDocumentVersion {
+  id           String               @id @onCreate(uuid())
+  documentId   String
+  mediaAssetId String               @unique
+  uploadedById String?
+  versionNumber Int
+  changeNote   String?
+  document     ClientProjectDocument @relation(fields: [documentId], references: [id])
+  mediaAsset   MediaAsset           @relation(fields: [mediaAssetId], references: [id])
+  uploadedBy   User?                @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime             @default(now()) @onCreate(now())
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId, createdAt])
+  @@index([uploadedById])
+}
+
+
+enum TaskStatus {
+  BACKLOG
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  IN_REVIEW
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskType {
+  FEATURE
+  BUG
+  DESIGN
+  RESEARCH
+  DOCUMENTATION
+  TESTING
+  MAINTENANCE
+  OTHER
+}
+
+enum ProjectRiskStatus {
+  IDENTIFIED
+  UNDER_REVIEW
+  MITIGATING
+  ACCEPTED
+  RESOLVED
+  CLOSED
+}
+
+enum RiskSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ProjectIssueStatus {
+  OPEN
+  IN_PROGRESS
+  BLOCKED
+  RESOLVED
+  CLOSED
+}
+
+enum IssueSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TeamChannelType {
+  PUBLIC
+  PRIVATE
+  PROJECT
+}
+
+enum TeamConversationType {
+  DIRECT
+  GROUP
+}
+
+enum TeamMessageType {
+  TEXT
+  SYSTEM
+  FILE
+  IMAGE
+}
+
+enum DesignReviewStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum KnowledgeArticleStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum NotificationType {
+  MESSAGE
+  MENTION
+  TASK_ASSIGNED
+  TASK_UPDATED
+  PROJECT_UPDATE
+  MILESTONE
+  DELIVERABLE
+  DESIGN_REVIEW
+  APPROVAL_REQUEST
+  DEADLINE
+  SYSTEM
+}
+
+
+model ClientProjectMember {
+  id             String                 @id @onCreate(uuid())
+  projectId      String
+  organizationMemberId String
+  canView        Boolean                @default(true)
+  canComment     Boolean                @default(false)
+  canApprove     Boolean                @default(false)
+  active         Boolean                @default(true)
+
+  project        ClientProject          @relation(fields: [projectId], references: [id])
+  organizationMember ClientOrganizationMember @relation(fields: [organizationMemberId], references: [id])
+
+  createdAt      DateTime               @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@unique([projectId, organizationMemberId])
+  @@index([organizationMemberId, active])
+  @@index([projectId, active])
+}
+
+model ProjectTask {
+  id             String       @id @onCreate(uuid())
+  projectId      String
+  parentTaskId   String?
+  createdById    String
+  title          String
+  description    String?
+  type           TaskType     @default(OTHER)
+  status         TaskStatus   @default(TODO)
+  priority       TaskPriority @default(MEDIUM)
+  sortOrder      Int          @default(0)
+  startDate      DateTime?
+  dueDate        DateTime?
+  completedAt    DateTime?
+  estimatedHours NumericBigNumber(8, 2)?
+  actualHours    NumericBigNumber(8, 2)?
+  clientVisible  Boolean      @default(false)
+
+  project        ClientProject @relation(fields: [projectId], references: [id])
+  parentTask     ProjectTask?  @relation("TaskHierarchy", fields: [parentTaskId], references: [id])
+  subtasks       ProjectTask[] @relation("TaskHierarchy")
+  createdBy      User          @relation("TaskCreator", fields: [createdById], references: [id])
+
+  assignments    ProjectTaskAssignment[]
+  dependencies   ProjectTaskDependency[] @relation("TaskDependency")
+  dependents     ProjectTaskDependency[] @relation("TaskDependent")
+  comments       ProjectTaskComment[]
+
+  createdAt      DateTime @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([projectId, status])
+  @@index([projectId, priority])
+  @@index([parentTaskId])
+  @@index([createdById])
+  @@index([dueDate])
+}
+
+model ProjectTaskAssignment {
+  id         String     @id @onCreate(uuid())
+  taskId     String
+  userId     String
+  assignedAt DateTime   @default(now()) @onCreate(now())
+
+  task       ProjectTask @relation(fields: [taskId], references: [id])
+  user       User        @relation(fields: [userId], references: [id])
+
+  @@unique([taskId, userId])
+  @@index([userId])
+}
+
+model ProjectTaskDependency {
+  id              String     @id @onCreate(uuid())
+  taskId          String
+  dependsOnTaskId String
+
+  task            ProjectTask @relation("TaskDependency", fields: [taskId], references: [id])
+  dependsOnTask   ProjectTask @relation("TaskDependent", fields: [dependsOnTaskId], references: [id])
+
+  createdAt       DateTime @default(now()) @onCreate(now())
+
+  @@unique([taskId, dependsOnTaskId])
+  @@index([dependsOnTaskId])
+}
+
+model ProjectTaskComment {
+  id          String      @id @onCreate(uuid())
+  taskId      String
+  authorId    String
+  content     String
+  internalOnly Boolean    @default(true)
+
+  task        ProjectTask @relation(fields: [taskId], references: [id])
+  author      User        @relation(fields: [authorId], references: [id])
+
+  createdAt   DateTime @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
+}
+
+model ProjectRisk {
+  id          String            @id @onCreate(uuid())
+  projectId   String
+  reporterId  String
+  ownerId     String?
+  title       String
+  description String?
+  severity    RiskSeverity      @default(MEDIUM)
+  status      ProjectRiskStatus @default(IDENTIFIED)
+  mitigationPlan String?
+  dueDate     DateTime?
+  resolvedAt  DateTime?
+  clientVisible Boolean         @default(false)
+
+  project     ClientProject @relation(fields: [projectId], references: [id])
+  reporter    User          @relation("RiskReporter", fields: [reporterId], references: [id])
+  owner       User?         @relation("RiskOwner", fields: [ownerId], references: [id])
+
+  createdAt   DateTime @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([projectId, status])
+  @@index([projectId, severity])
+  @@index([reporterId])
+  @@index([ownerId])
+}
+
+model ProjectIssue {
+  id          String            @id @onCreate(uuid())
+  projectId   String
+  reporterId  String
+  assigneeId  String?
+  title       String
+  description String?
+  severity    IssueSeverity     @default(MEDIUM)
+  status      ProjectIssueStatus @default(OPEN)
+  resolution  String?
+  resolvedAt  DateTime?
+  clientVisible Boolean         @default(false)
+
+  project     ClientProject @relation(fields: [projectId], references: [id])
+  reporter    User          @relation("IssueReporter", fields: [reporterId], references: [id])
+  assignee    User?         @relation("IssueAssignee", fields: [assigneeId], references: [id])
+
+  createdAt   DateTime @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([projectId, status])
+  @@index([projectId, severity])
+  @@index([reporterId])
+  @@index([assigneeId])
+}
+
+model ProjectActivity {
+  id          String   @id @onCreate(uuid())
+  projectId   String
+  actorId     String?
+  action      String
+  entityType  String
+  entityId    String?
+  description String?
+  metadata    Json?
+
+  project     ClientProject @relation(fields: [projectId], references: [id])
+  actor       User?         @relation(fields: [actorId], references: [id])
+
+  createdAt   DateTime @default(now()) @onCreate(now())
+
+  @@index([projectId, createdAt])
+  @@index([actorId])
+  @@index([entityType, entityId])
+}
+
+
+model TeamChannel {
+  id          String          @id @onCreate(uuid())
+  name        String
+  description String?
+  type        TeamChannelType @default(PUBLIC)
+  projectId   String?
+  createdById String
+  isArchived  Boolean         @default(false)
+
+  project     ClientProject?  @relation(fields: [projectId], references: [id])
+  createdBy   User            @relation("ChannelCreator", fields: [createdById], references: [id])
+  members     TeamChannelMember[]
+  messages    TeamMessage[]
+
+  createdAt   DateTime        @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([projectId, isArchived])
+  @@index([type])
+  @@index([createdById])
+}
+
+model TeamChannelMember {
+  id        String      @id @onCreate(uuid())
+  channelId String
+  userId    String
+  joinedAt  DateTime    @default(now()) @onCreate(now())
+  muted     Boolean     @default(false)
+
+  channel   TeamChannel @relation(fields: [channelId], references: [id])
+  user      User        @relation(fields: [userId], references: [id])
+
+  @@unique([channelId, userId])
+  @@index([userId])
+}
+
+model TeamConversation {
+  id          String                @id @onCreate(uuid())
+  type        TeamConversationType  @default(DIRECT)
+  title       String?
+  createdById String
+
+  createdBy   User                  @relation("ConversationCreator", fields: [createdById], references: [id])
+  members     TeamConversationMember[]
+  messages    TeamMessage[]
+
+  createdAt   DateTime              @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([createdById])
+  @@index([updatedAt])
+}
+
+model TeamConversationMember {
+  id             String           @id @onCreate(uuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime         @default(now()) @onCreate(now())
+  lastReadAt     DateTime?
+  muted          Boolean          @default(false)
+
+  conversation   TeamConversation @relation(fields: [conversationId], references: [id])
+  user           User             @relation(fields: [userId], references: [id])
+
+  @@unique([conversationId, userId])
+  @@index([userId, lastReadAt])
+}
+
+model TeamMessage {
+  id             String          @id @onCreate(uuid())
+  channelId      String?
+  conversationId String?
+  senderId       String
+  parentMessageId String?
+  type           TeamMessageType @default(TEXT)
+  content        String?
+  editedAt       DateTime?
+  deletedAt      DateTime?
+
+  channel        TeamChannel?     @relation(fields: [channelId], references: [id])
+  conversation   TeamConversation? @relation(fields: [conversationId], references: [id])
+  sender         User             @relation("MessageSender", fields: [senderId], references: [id])
+
+  parentMessage  TeamMessage?     @relation("MessageReplies", fields: [parentMessageId], references: [id])
+  replies        TeamMessage[]    @relation("MessageReplies")
+
+  attachments    TeamMessageAttachment[]
+  reactions      TeamReaction[]
+
+  createdAt      DateTime         @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([channelId, createdAt])
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@index([parentMessageId])
+}
+
+model TeamMessageAttachment {
+  id           String      @id @onCreate(uuid())
+  messageId    String
+  mediaAssetId String
+
+  message      TeamMessage @relation(fields: [messageId], references: [id])
+  mediaAsset   MediaAsset  @relation(fields: [mediaAssetId], references: [id])
+
+  createdAt    DateTime    @default(now()) @onCreate(now())
+
+  @@index([messageId])
+  @@index([mediaAssetId])
+}
+
+model TeamReaction {
+  id        String     @id @onCreate(uuid())
+  messageId String
+  userId    String
+  emoji     String
+
+  message   TeamMessage @relation(fields: [messageId], references: [id])
+  user      User        @relation(fields: [userId], references: [id])
+
+  createdAt DateTime   @default(now()) @onCreate(now())
+
+  @@unique([messageId, userId, emoji])
+  @@index([userId])
+}
+
+
+model DesignReview {
+  id           String            @id @onCreate(uuid())
+  projectId    String
+  createdById  String
+  assignedToId String?
+  title        String
+  description  String?
+  designUrl    String?
+  status       DesignReviewStatus @default(DRAFT)
+  submittedAt  DateTime?
+  reviewedAt   DateTime?
+  approvedAt   DateTime?
+
+  project      ClientProject      @relation(fields: [projectId], references: [id])
+  createdBy    User               @relation("DesignReviewCreator", fields: [createdById], references: [id])
+  assignedTo   User?              @relation("DesignReviewAssignee", fields: [assignedToId], references: [id])
+  comments     DesignReviewComment[]
+
+  createdAt    DateTime           @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  @@index([projectId, status])
+  @@index([createdById])
+  @@index([assignedToId])
+}
+
+model DesignReviewComment {
+  id             String       @id @onCreate(uuid())
+  designReviewId String
+  authorId       String
+  content        String
+  parentId       String?
+  parent         DesignReviewComment?  @relation("DesignCommentReplies", fields: [parentId], references: [id])
+  replies        DesignReviewComment[] @relation("DesignCommentReplies")
+  internalOnly   Boolean      @default(true)
+
+  designReview   DesignReview @relation(fields: [designReviewId], references: [id])
+  author         User         @relation(fields: [authorId], references: [id])
+
+  createdAt      DateTime     @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  @@index([designReviewId, createdAt])
+  @@index([authorId])
+  @@index([parentId])
+}
+
+model KnowledgeArticle {
+  id          String                @id @onCreate(uuid())
+  title       String
+  slug        String                @unique
+  summary     String?
+  content     String
+  category    String?
+  status      KnowledgeArticleStatus @default(DRAFT)
+  authorId    String
+  publishedAt DateTime?
+
+  author      User                   @relation("KnowledgeArticleAuthor", fields: [authorId], references: [id])
+  revisions   KnowledgeArticleRevision[]
+
+  createdAt   DateTime              @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@index([status, publishedAt])
+  @@index([authorId])
+  @@index([category])
+}
+
+model KnowledgeArticleRevision {
+  id        String          @id @onCreate(uuid())
+  articleId String
+  authorId  String
+  version   Int
+  content   String
+  changeNote String?
+
+  article   KnowledgeArticle @relation(fields: [articleId], references: [id])
+  author    User              @relation("KnowledgeRevisionAuthor", fields: [authorId], references: [id])
+
+  createdAt DateTime          @default(now()) @onCreate(now())
+
+  @@unique([articleId, version])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id          String           @id @onCreate(uuid())
+  recipientId String
+  actorId     String?
+  type        NotificationType
+  title       String
+  message     String?
+  entityType  String?
+  entityId    String?
+  readAt      DateTime?
+
+  recipient   User             @relation("NotificationRecipient", fields: [recipientId], references: [id])
+  actor       User?            @relation("NotificationActor", fields: [actorId], references: [id])
+
+  createdAt   DateTime         @default(now()) @onCreate(now())
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([entityType, entityId])
+}
+
+model EnquiryAttachment {
+  id           String          @id @onCreate(uuid())
+  enquiryId    String
+  mediaAssetId String
+  uploadedAt   DateTime        @default(now()) @onCreate(now())
+
+  enquiry      CustomerEnquiry @relation(fields: [enquiryId], references: [id])
+  mediaAsset   MediaAsset      @relation(fields: [mediaAssetId], references: [id])
+
+  @@unique([enquiryId, mediaAssetId])
+  @@index([mediaAssetId])
+}

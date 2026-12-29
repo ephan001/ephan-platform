@@ -37,3 +37,9 @@ Thumbs.db
 
 # Testing
 coverage/
+
+# Local schema backups and TypeScript build metadata
+*.tsbuildinfo
+*.backup
+*.backup.*
+*-backup.prisma

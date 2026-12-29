@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+
+# Local build metadata
+*.tsbuildinfo
+
+# Local Prisma schema backups
+src/prisma/*backup*
