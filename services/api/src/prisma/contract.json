@@ -276,6 +276,10 @@
       "model": "User",
       "namespace": "public"
     },
+    "UserPresence": {
+      "model": "UserPresence",
+      "namespace": "public"
+    },
     "UserRole": {
       "model": "UserRole",
       "namespace": "public"
@@ -455,6 +459,23 @@
               }
             ]
           },
+          "KnowledgeArticleVisibility": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "INTERNAL",
+                "value": "INTERNAL"
+              },
+              {
+                "name": "CLIENT",
+                "value": "CLIENT"
+              },
+              {
+                "name": "PUBLIC",
+                "value": "PUBLIC"
+              }
+            ]
+          },
           "NotificationType": {
             "codecId": "pg/text@1",
             "members": [
@@ -577,6 +598,23 @@
               {
                 "name": "UNLISTED",
                 "value": "UNLISTED"
+              }
+            ]
+          },
+          "PresenceStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "AVAILABLE",
+                "value": "AVAILABLE"
+              },
+              {
+                "name": "BUSY",
+                "value": "BUSY"
+              },
+              {
+                "name": "DO_NOT_DISTURB",
+                "value": "DO_NOT_DISTURB"
               }
             ]
           },
@@ -1412,21 +1450,6 @@
                   "namespace": "public"
                 }
               },
-              "profiles": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "organizationId"
-                  ]
-                },
-                "to": {
-                  "model": "ClientProfile",
-                  "namespace": "public"
-                }
-              },
               "projects": {
                 "cardinality": "1:N",
                 "on": {
@@ -1671,13 +1694,6 @@
                   "kind": "scalar"
                 }
               },
-              "organizationId": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -1697,22 +1713,6 @@
               }
             },
             "relations": {
-              "organization": {
-                "cardinality": "N:1",
-                "nullable": true,
-                "on": {
-                  "localFields": [
-                    "organizationId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "ClientOrganization",
-                  "namespace": "public"
-                }
-              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -1749,9 +1749,6 @@
                 },
                 "id": {
                   "column": "id"
-                },
-                "organizationId": {
-                  "column": "organizationId"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -4717,6 +4714,19 @@
                     "precision": 3
                   }
                 }
+              },
+              "visibility": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "KnowledgeArticleVisibility",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
               }
             },
             "relations": {
@@ -4786,6 +4796,9 @@
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "visibility": {
+                  "column": "visibility"
                 }
               },
               "namespaceId": "public",
@@ -5156,6 +5169,13 @@
                   }
                 }
               },
+              "uploadedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "width": {
                 "nullable": true,
                 "type": {
@@ -5256,6 +5276,22 @@
                   "model": "TeamMessageAttachment",
                   "namespace": "public"
                 }
+              },
+              "uploadedBy": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "uploadedById"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -5292,6 +5328,9 @@
                 },
                 "uploadedAt": {
                   "column": "uploadedAt"
+                },
+                "uploadedById": {
+                  "column": "uploadedById"
                 },
                 "width": {
                   "column": "width"
@@ -10317,6 +10356,16 @@
                   }
                 }
               },
+              "leftAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "muted": {
                 "nullable": false,
                 "type": {
@@ -10376,6 +10425,9 @@
                 },
                 "joinedAt": {
                   "column": "joinedAt"
+                },
+                "leftAt": {
+                  "column": "leftAt"
                 },
                 "muted": {
                   "column": "muted"
@@ -10554,6 +10606,16 @@
                   }
                 }
               },
+              "leftAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "muted": {
                 "nullable": false,
                 "type": {
@@ -10616,6 +10678,9 @@
                 },
                 "lastReadAt": {
                   "column": "lastReadAt"
+                },
+                "leftAt": {
+                  "column": "leftAt"
                 },
                 "muted": {
                   "column": "muted"
@@ -11514,6 +11579,22 @@
                   "namespace": "public"
                 }
               },
+              "presence": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "UserPresence",
+                  "namespace": "public"
+                }
+              },
               "priceChanges": {
                 "cardinality": "1:N",
                 "on": {
@@ -11709,6 +11790,21 @@
                   "namespace": "public"
                 }
               },
+              "uploadedMediaAssets": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "uploadedById"
+                  ]
+                },
+                "to": {
+                  "model": "MediaAsset",
+                  "namespace": "public"
+                }
+              },
               "uploadedProjectDocumentVersions": {
                 "cardinality": "1:N",
                 "on": {
@@ -11781,6 +11877,152 @@
               },
               "namespaceId": "public",
               "table": "User"
+            }
+          },
+          "UserPresence": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "lastSeenAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "showLastSeen": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "showPresence": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PresenceStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "statusExpiresAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "statusMessage": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "lastSeenAt": {
+                  "column": "lastSeenAt"
+                },
+                "showLastSeen": {
+                  "column": "showLastSeen"
+                },
+                "showPresence": {
+                  "column": "showPresence"
+                },
+                "status": {
+                  "column": "status"
+                },
+                "statusExpiresAt": {
+                  "column": "statusExpiresAt"
+                },
+                "statusMessage": {
+                  "column": "statusMessage"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "UserPresence"
             }
           },
           "UserRole": {
@@ -12496,11 +12738,6 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "organizationId": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": true
-                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -12516,25 +12753,6 @@
                 }
               },
               "foreignKeys": [
-                {
-                  "index": {
-                    "name": "ClientProfile_organizationId_idx_2e17ef41"
-                  },
-                  "source": {
-                    "columns": [
-                      "organizationId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "ClientProfile"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "ClientOrganization"
-                  }
-                },
                 {
                   "index": {
                     "unique": [
@@ -12557,16 +12775,7 @@
                   }
                 }
               ],
-              "indexes": [
-                {
-                  "columns": [
-                    "organizationId"
-                  ],
-                  "name": "ClientProfile_organizationId_idx_2e17ef41",
-                  "prefix": "ClientProfile_organizationId_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -14247,6 +14456,15 @@
                 },
                 {
                   "columns": [
+                    "pageId",
+                    "createdAt"
+                  ],
+                  "name": "ContentRevision_pageId_createdAt_idx_cd8f2c16",
+                  "prefix": "ContentRevision_pageId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "pageId"
                   ],
                   "name": "ContentRevision_pageId_idx_8caaba4f",
@@ -15185,6 +15403,11 @@
                   "expression": "\"status\" IN ('DRAFT', 'PUBLISHED', 'ARCHIVED')",
                   "name": "KnowledgeArticle_status_check_bc64f66b",
                   "prefix": "KnowledgeArticle_status_check"
+                },
+                {
+                  "expression": "\"visibility\" IN ('INTERNAL', 'CLIENT', 'PUBLIC')",
+                  "name": "KnowledgeArticle_visibility_check_19683d3c",
+                  "prefix": "KnowledgeArticle_visibility_check"
                 }
               ],
               "columns": {
@@ -15264,6 +15487,21 @@
                   "nullable": false,
                   "typeParams": {
                     "precision": 3
+                  }
+                },
+                "visibility": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "INTERNAL"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "KnowledgeArticleVisibility",
+                    "namespaceId": "public",
+                    "plane": "storage"
                   }
                 }
               },
@@ -15644,13 +15882,38 @@
                     "precision": 3
                   }
                 },
+                "uploadedById": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "width": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": true
                 }
               },
-              "foreignKeys": [],
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "MediaAsset_uploadedById_idx_b92fad21"
+                  },
+                  "source": {
+                    "columns": [
+                      "uploadedById"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "MediaAsset"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
               "indexes": [
                 {
                   "columns": [
@@ -15658,6 +15921,14 @@
                   ],
                   "name": "MediaAsset_mimeType_idx_064291e0",
                   "prefix": "MediaAsset_mimeType_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "uploadedById"
+                  ],
+                  "name": "MediaAsset_uploadedById_idx_b92fad21",
+                  "prefix": "MediaAsset_uploadedById_idx",
                   "unique": false
                 }
               ],
@@ -16713,6 +16984,12 @@
               "uniques": [
                 {
                   "columns": [
+                    "ownership",
+                    "name"
+                  ]
+                },
+                {
+                  "columns": [
                     "slug"
                   ]
                 }
@@ -17018,7 +17295,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "platformId",
+                    "name"
+                  ]
+                }
+              ]
             },
             "PortfolioCaseStudy": {
               "columns": {
@@ -17647,7 +17931,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "projectId",
+                    "name"
+                  ]
+                }
+              ]
             },
             "PriceHistory": {
               "columns": {
@@ -19910,7 +20201,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "serviceId",
+                    "name"
+                  ]
+                }
+              ]
             },
             "SiteLanguage": {
               "columns": {
@@ -20173,6 +20471,14 @@
                     "precision": 3
                   }
                 },
+                "leftAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "muted": {
                   "codecId": "pg/bool@1",
                   "dataType": "pg/bool",
@@ -20391,6 +20697,14 @@
                   }
                 },
                 "lastReadAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "leftAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
                   "nullable": true,
@@ -21045,6 +21359,146 @@
                 }
               ]
             },
+            "UserPresence": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('AVAILABLE', 'BUSY', 'DO_NOT_DISTURB')",
+                  "name": "UserPresence_status_check_3f612221",
+                  "prefix": "UserPresence_status_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "lastSeenAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "showLastSeen": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "showPresence": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "AVAILABLE"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PresenceStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "statusExpiresAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "statusMessage": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "unique": [
+                      "userId"
+                    ]
+                  },
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "UserPresence"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "status"
+                  ],
+                  "name": "UserPresence_status_idx_e98638ab",
+                  "prefix": "UserPresence_status_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "userId"
+                  ]
+                }
+              ]
+            },
             "UserRole": {
               "columns": {
                 "assignedAt": {
@@ -21327,6 +21781,14 @@
                 "ARCHIVED"
               ]
             },
+            "KnowledgeArticleVisibility": {
+              "kind": "valueSet",
+              "values": [
+                "INTERNAL",
+                "CLIENT",
+                "PUBLIC"
+              ]
+            },
             "NotificationType": {
               "kind": "valueSet",
               "values": [
@@ -21375,6 +21837,14 @@
                 "PUBLIC",
                 "PRIVATE",
                 "UNLISTED"
+              ]
+            },
+            "PresenceStatus": {
+              "kind": "valueSet",
+              "values": [
+                "AVAILABLE",
+                "BUSY",
+                "DO_NOT_DISTURB"
               ]
             },
             "ProjectDeliverableStatus": {
@@ -21580,10 +22050,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "068942e88eac3e85d55dc7251eede140c0f63bf975e95e90251b7a08552f2a58"
+    "storageHash": "54963605d7abe2edcc06e34e0a932201a03486b98a0d677548003ea862192ffc"
   },
   "execution": {
-    "executionHash": "9300041dcfc362d732921216e6ff8a1c93e6d3b0096652e679f6c4f532d40ca3",
+    "executionHash": "ba0909cc6d82c987a0f8b24f996dc6b7201647642acacdd433ecc12b30837c81",
     "mutations": {
       "defaults": [
         {
@@ -24083,6 +24553,52 @@
           },
           "ref": {
             "entry": "User",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "UserPresence",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "UserPresence",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "UserPresence",
             "field": "updatedAt",
             "namespace": "public"
           }

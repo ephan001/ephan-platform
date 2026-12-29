@@ -13,6 +13,11 @@ enum UserStatus {
   DISABLED
 }
 
+enum PresenceStatus {
+  AVAILABLE
+  BUSY
+  DO_NOT_DISTURB
+}
 
 model User {
   id                       String                   @id @onCreate(uuid())
@@ -32,7 +37,9 @@ model User {
   adminProfile             AdminProfile?
   passwordResetTokens      PasswordResetToken[]
   emailVerificationTokens  EmailVerificationToken[]
+
   sessions                 UserSession[]
+  presence UserPresence?
 
   projectAssignments       ProjectTeamMember[]
   organizationMemberships  ClientOrganizationMember[]
@@ -74,6 +81,8 @@ model User {
 
   priceChanges      PriceHistory[]     @relation("PriceHistoryChanger")
   assignedEnquiries CustomerEnquiry[]  @relation("EnquiryAssignee")
+
+  uploadedMediaAssets MediaAsset[] @relation("MediaAssetUploader")
 
   createdAt                DateTime                  @default(now()) @onCreate(now())
   updatedAt                temporal.UpdatedAt
@@ -158,6 +167,12 @@ enum ProjectMilestoneStatus {
   COMPLETED
   DELAYED
   CANCELLED
+}
+
+enum KnowledgeArticleVisibility {
+  INTERNAL
+  CLIENT
+  PUBLIC
 }
 
 enum ProjectDeliverableStatus {
@@ -345,6 +360,8 @@ model MediaAsset {
   caption      String?
   width        Int?
   height       Int?
+  uploadedById String?
+  uploadedBy   User? @relation("MediaAssetUploader", fields: [uploadedById], references: [id])
   projectDocument ClientProjectDocument?
   documentVersion ClientProjectDocumentVersion?
   teamMessageAttachments TeamMessageAttachment[]
@@ -354,6 +371,7 @@ model MediaAsset {
   uploadedAt   DateTime @default(now()) @onCreate(now())
 
   @@index([mimeType])
+  @@index([uploadedById])
 }
 
 model ContentRevision {
@@ -367,6 +385,7 @@ model ContentRevision {
   page        Page     @relation(fields: [pageId], references: [id])
   createdAt   DateTime @default(now()) @onCreate(now())
 
+  @@index([pageId, createdAt])
   @@unique([pageId, version])
   @@index([createdAt])
 }
@@ -452,6 +471,7 @@ model ServicePackage {
   createdAt    DateTime       @default(now()) @onCreate(now())
   updatedAt    temporal.UpdatedAt
 
+  @@unique([serviceId, name])
   @@index([serviceId, sortOrder])
 }
 
@@ -530,17 +550,14 @@ model EnquiryService {
 model ClientProfile {
   id             String             @id @onCreate(uuid())
   userId         String             @unique
-  organizationId String?
   businessName   String?
   businessNumber String?
   country        String?
   address        String?
   user           User               @relation(fields: [userId], references: [id])
-  organization   ClientOrganization? @relation(fields: [organizationId], references: [id])
   createdAt      DateTime           @default(now()) @onCreate(now())
   updatedAt      temporal.UpdatedAt
 
-  @@index([organizationId])
 }
 
 model AdminProfile {
@@ -581,6 +598,24 @@ model EmailVerificationToken {
   @@index([expiresAt])
 }
 
+model UserPresence {
+  id              String         @id @onCreate(uuid())
+  userId          String         @unique
+  status          PresenceStatus @default(AVAILABLE)
+  statusMessage   String?
+  statusExpiresAt DateTime?
+  lastSeenAt      DateTime?
+  showPresence    Boolean        @default(true)
+  showLastSeen    Boolean        @default(true)
+
+  user            User           @relation(fields: [userId], references: [id])
+
+  createdAt       DateTime       @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+
+  @@index([status])
+}
+
 model UserSession {
   id           String    @id @onCreate(uuid())
   userId       String
@@ -597,6 +632,7 @@ model UserSession {
   @@index([userId])
   @@index([expiresAt])
 }
+
 enum PlatformOwnership {
   EPHAN_OWNED
   CLIENT_OWNED
@@ -637,6 +673,7 @@ model Platform {
   updatedAt       temporal.UpdatedAt
 
   @@index([ownership])
+  @@unique([ownership, name])
   @@index([status])
   @@index([isFeatured, sortOrder])
 }
@@ -663,6 +700,7 @@ model PlatformTechnology {
   createdAt  DateTime @default(now()) @onCreate(now())
 
   @@index([platformId])
+  @@unique([platformId, name])
 }
 
 model PlatformMedia {
@@ -735,6 +773,7 @@ model PortfolioTechnology {
   createdAt DateTime        @default(now()) @onCreate(now())
 
   @@index([projectId])
+  @@unique([projectId, name])
 }
 
 model PortfolioMedia {
@@ -781,7 +820,6 @@ model ClientOrganization {
   logoUrl        String?
   active         Boolean         @default(true)
 
-  profiles       ClientProfile[]
   members        ClientOrganizationMember[]
   projects       ClientProject[]
 
@@ -1359,6 +1397,7 @@ model TeamChannelMember {
   channelId String
   userId    String
   joinedAt  DateTime    @default(now()) @onCreate(now())
+  leftAt    DateTime?
   muted     Boolean     @default(false)
 
   channel   TeamChannel @relation(fields: [channelId], references: [id])
@@ -1390,6 +1429,7 @@ model TeamConversationMember {
   conversationId String
   userId         String
   joinedAt       DateTime         @default(now()) @onCreate(now())
+  leftAt         DateTime?
   lastReadAt     DateTime?
   muted          Boolean          @default(false)
 
@@ -1520,6 +1560,8 @@ model KnowledgeArticle {
 
   author      User                   @relation("KnowledgeArticleAuthor", fields: [authorId], references: [id])
   revisions   KnowledgeArticleRevision[]
+
+  visibility KnowledgeArticleVisibility @default(INTERNAL)
 
   createdAt   DateTime              @default(now()) @onCreate(now())
   updatedAt   temporal.UpdatedAt
