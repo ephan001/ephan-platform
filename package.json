@@ -1,4 +1,3 @@
-
 {
   "name": "ephan-platform",
   "version": "0.1.0",
@@ -22,5 +21,8 @@
     "test": "npm run test --workspaces --if-present",
     "test:api": "npm run test --workspace api",
     "lint": "npm run lint --workspaces --if-present"
+  },
+  "allowScripts": {
+    "argon2@0.45.3": true
   }
 }
