@@ -1,21 +1,59 @@
-
 @import "tailwindcss";
 
+/* =========================================
+   EPHAN TECHNOLOGIES — DESIGN SYSTEM v1.0
+   ========================================= */
+
 :root {
-  --navy: #101b32;
-  --navy-light: #172844;
-  --gold: #d5a84b;
-  --background: #ffffff;
-  --foreground: #172033;
-  --muted: #687386;
+  /* Brand colours */
+  --midnight-navy: #081426;
+  --deep-blue: #102b50;
+  --electric-blue: #397bff;
+  --electric-blue-hover: #2868eb;
+  --cyan: #35d5e8;
+  --champagne-gold: #d5a84b;
+
+  /* Neutral colours */
+  --cloud-white: #f5f8fc;
+  --pure-white: #ffffff;
+  --foreground: #17253a;
+  --muted: #69788d;
+  --border: #e4eaf2;
+
+  /* Backgrounds */
+  --background: var(--pure-white);
+  --surface: var(--cloud-white);
+
+  /* Effects */
+  --shadow-soft: 0 8px 30px rgba(8, 20, 38, 0.06);
+  --shadow-card: 0 18px 50px rgba(8, 20, 38, 0.10);
+  --shadow-blue: 0 10px 30px rgba(57, 123, 255, 0.22);
+
+  /* Shape */
+  --radius-small: 8px;
+  --radius-medium: 14px;
+  --radius-large: 22px;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-midnight: var(--midnight-navy);
+  --color-deep-blue: var(--deep-blue);
+  --color-electric: var(--electric-blue);
+  --color-cyan: var(--cyan);
+  --color-champagne: var(--champagne-gold);
+  --color-cloud: var(--cloud-white);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
+
+/* =========================================
+   GLOBAL FOUNDATION
+   ========================================= */
 
 * {
   box-sizing: border-box;
@@ -23,55 +61,133 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 90px;
 }
 
 body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: var(--gold);
-  color: var(--navy);
+  background: var(--electric-blue);
+  color: white;
 }
 
+a {
+  text-decoration: none;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* =========================================
+   REUSABLE LAYOUT
+   ========================================= */
+
 .container-width {
-  width: min(1160px, calc(100% - 48px));
+  width: min(1200px, calc(100% - 48px));
   margin-inline: auto;
 }
 
-.gold-text {
-  color: var(--gold);
+.section-padding {
+  padding-block: 112px;
 }
 
-.gold-button {
+.section-label {
   display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--electric-blue);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2.8px;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.section-label::before {
+  width: 24px;
+  height: 2px;
+  background: var(--champagne-gold);
+  content: "";
+}
+
+/* =========================================
+   BUTTON SYSTEM
+   ========================================= */
+
+.gold-button,
+.primary-button {
+  display: inline-flex;
+  min-height: 50px;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: var(--gold);
-  color: var(--navy);
-  padding: 15px 24px;
-  border-radius: 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--electric-blue);
+  padding: 14px 24px;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+.gold-button:hover,
+.primary-button:hover {
+  transform: translateY(-2px);
+  background: var(--electric-blue-hover);
+  box-shadow: var(--shadow-blue);
+}
+
+.secondary-button {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  padding: 14px 24px;
+  color: var(--deep-blue);
   font-size: 14px;
   font-weight: 700;
   transition: all 0.25s ease;
 }
 
-.gold-button:hover {
-  background: #e6bd6c;
+.secondary-button:hover {
   transform: translateY(-2px);
+  border-color: var(--electric-blue);
+  color: var(--electric-blue);
 }
 
 .outline-button {
   display: inline-flex;
+  min-height: 50px;
   align-items: center;
   justify-content: center;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
   padding: 14px 24px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 4px;
   color: white;
   font-size: 14px;
   font-weight: 600;
@@ -79,20 +195,89 @@ body {
 }
 
 .outline-button:hover {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: var(--cyan);
+  background: rgba(53, 213, 232, 0.08);
+  color: var(--cyan);
 }
 
-.section-label {
-  color: #a77c2f;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 3px;
-  text-transform: uppercase;
+/* =========================================
+   REUSABLE SURFACES
+   ========================================= */
+
+.surface-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: white;
+  box-shadow: var(--shadow-soft);
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.surface-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(57, 123, 255, 0.35);
+  box-shadow: var(--shadow-card);
+}
+
+.dark-gradient {
+  background: linear-gradient(
+    135deg,
+    var(--midnight-navy) 0%,
+    var(--deep-blue) 55%,
+    #163d70 100%
+  );
+}
+
+.blue-gradient {
+  background: linear-gradient(
+    135deg,
+    var(--electric-blue),
+    #2458c9
+  );
+}
+
+.gold-text {
+  color: var(--champagne-gold);
+}
+
+/* =========================================
+   ACCESSIBILITY & MOTION
+   ========================================= */
+
+:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================
+   RESPONSIVE FOUNDATION
+   ========================================= */
+
+@media (max-width: 768px) {
+  .section-padding {
+    padding-block: 80px;
+  }
 }
 
 @media (max-width: 640px) {
   .container-width {
-    width: min(calc(100% - 36px), 1160px);
+    width: min(calc(100% - 36px), 1200px);
+  }
+
+  .section-padding {
+    padding-block: 64px;
   }
 }
