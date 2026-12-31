@@ -48,10 +48,10 @@ export default function SiteHeader() {
           </span>
         </Link>
 
-        {/* Desktop navigation */}
+        {/* Desktop navigation: visible from 1280px */}
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-4 xl:gap-5 lg:flex"
+          className="hidden items-center gap-4 xl:flex xl:gap-5"
         >
           {navigation.map((item) => (
             <Link
@@ -65,17 +65,17 @@ export default function SiteHeader() {
           ))}
         </nav>
 
-        {/* Desktop contact button */}
+        {/* Desktop contact button: visible from 1280px */}
         <Link
           href="/contact"
-          className="hidden shrink-0 items-center gap-2 rounded-lg bg-[#397bff] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/20 transition duration-300 hover:-translate-y-0.5 hover:bg-[#2868eb] hover:shadow-blue-500/20 sm:inline-flex"
+          className="hidden shrink-0 items-center gap-2 rounded-lg bg-[#397bff] px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/20 transition duration-300 hover:-translate-y-0.5 hover:bg-[#2868eb] hover:shadow-blue-500/20 xl:inline-flex"
         >
           Let's Talk
           <span aria-hidden="true">↗</span>
         </Link>
 
-        {/* Mobile and tablet navigation */}
-        <details ref={mobileMenuRef} className="group relative lg:hidden">
+        {/* Mobile and tablet navigation: below 1280px */}
+        <details ref={mobileMenuRef} className="group relative xl:hidden">
           <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg border border-white/15 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#397bff]/60 hover:bg-white/[0.08] [&::-webkit-details-marker]:hidden">
             Menu
             <span className="flex w-4 flex-col gap-[5px]" aria-hidden="true">

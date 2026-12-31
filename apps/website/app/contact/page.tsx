@@ -1,11 +1,12 @@
+
 "use client";
 
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 const countries = [
-  // Africa — all 54 countries
+  // Africa
   { name: "Algeria", code: "+213", flag: "🇩🇿" },
   { name: "Angola", code: "+244", flag: "🇦🇴" },
   { name: "Benin", code: "+229", flag: "🇧🇯" },
@@ -225,6 +226,10 @@ const timelines = [
 function ContactPageContent() {
   const searchParams = useSearchParams();
 
+  const [selectedCountry, setSelectedCountry] = useState(
+    countries.find((country) => country.name === "Kenya")!
+  );
+
   const selectedService =
     serviceLabels[searchParams.get("service") ?? ""] ?? "";
 
@@ -240,19 +245,16 @@ function ContactPageContent() {
 
         <div className="container-width">
           <p className="section-label">Contact Ephan Technologies</p>
-
           <h1 className="mt-6 max-w-4xl text-4xl font-bold leading-tight tracking-tight md:text-6xl">
             Building the right product
             <br />
             <span className="gold-text">for your vision</span>
           </h1>
-
           <p className="mt-7 max-w-2xl text-base leading-8 text-white/70 md:text-lg">
             Every meaningful solution starts with a conversation. Whether
             you have a new idea, an existing system or a technology
             challenge, we are ready to understand what you need.
           </p>
-
           <div className="mt-10 flex flex-wrap gap-4">
             <Link href="#enquiry-form" className="gold-button">
               Submit an Enquiry
@@ -261,7 +263,6 @@ function ContactPageContent() {
               Explore Our Services
             </Link>
           </div>
-
           <div className="mt-16 grid gap-6 border-t border-white/10 pt-8 sm:grid-cols-3">
             <div>
               <p className="text-sm text-white/45">01 / New opportunities</p>
@@ -293,7 +294,6 @@ function ContactPageContent() {
               requirements and determine the appropriate next steps.
             </p>
           </div>
-
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             {enquiryPaths.map((path) => (
               <div
@@ -303,15 +303,12 @@ function ContactPageContent() {
                 <span className="text-sm font-semibold tracking-widest text-[#397bff]">
                   {path.number}
                 </span>
-
                 <h3 className="mt-6 text-xl font-bold text-[#081426]">
                   {path.title}
                 </h3>
-
                 <p className="mt-4 flex-1 text-sm leading-7 text-[#687386]">
                   {path.description}
                 </p>
-
                 <Link
                   href={path.href}
                   className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#245fd1] hover:text-[#081426]"
@@ -333,11 +330,9 @@ function ContactPageContent() {
         <div className="container-width grid items-start gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <div>
             <p className="section-label">Tell us about your needs</p>
-
             <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#081426] md:text-4xl">
               Let's understand your project.
             </h2>
-
             <p className="mt-5 leading-8 text-[#687386]">
               Share a few details about what you are looking for. The more
               clearly you describe your requirements, the better we can
@@ -348,7 +343,6 @@ function ContactPageContent() {
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#35d5e8]">
                 What happens next?
               </p>
-
               <div className="mt-7 space-y-7">
                 <div className="flex gap-4">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-[#35d5e8]">
@@ -362,7 +356,6 @@ function ContactPageContent() {
                     </p>
                   </div>
                 </div>
-
                 <div className="flex gap-4">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-[#35d5e8]">
                     02
@@ -375,7 +368,6 @@ function ContactPageContent() {
                     </p>
                   </div>
                 </div>
-
                 <div className="flex gap-4">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-[#35d5e8]">
                     03
@@ -416,11 +408,9 @@ function ContactPageContent() {
           {/* Enquiry form */}
           <div className="rounded-2xl border border-[#e4eaf2] bg-white p-7 shadow-[0_15px_50px_rgba(8,20,38,0.06)] md:p-10">
             <p className="section-label">Project and service enquiry</p>
-
             <h2 className="mt-4 text-2xl font-bold text-[#081426]">
               Send us your enquiry
             </h2>
-
             <p className="mt-3 text-sm leading-7 text-[#687386]">
               Fields marked with * are required.
             </p>
@@ -461,48 +451,73 @@ function ContactPageContent() {
                   />
                 </div>
 
+                {/* Phone number and country selector */}
                 <div>
-                    <label
-                        htmlFor="phone"
-                        className="mb-2 block text-sm font-semibold text-[#172033]"
-                    >
-                         Phone number *
-                    </label>
+                  <label
+                    htmlFor="phone"
+                    className="mb-2 block text-sm font-semibold text-[#172033]"
+                  >
+                    Phone number *
+                  </label>
 
-                    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
-                    <select
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
+                    <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[#dce3ec] bg-white px-2 focus-within:border-[#397bff] focus-within:ring-2 focus-within:ring-[#397bff]/10">
+                      <span className="shrink-0 text-xl" aria-hidden="true">
+                        {selectedCountry.flag}
+                      </span>
+
+                      <select
                         id="countryCode"
-                        name="countryCode"
-                        defaultValue="+254"
+                        name="countrySelection"
+                        value={`${selectedCountry.name}|${selectedCountry.code}`}
+                        onChange={(event) => {
+                          const country = countries.find(
+                            (item) =>
+                              `${item.name}|${item.code}` ===
+                              event.target.value
+                          );
+
+                          if (country) {
+                            setSelectedCountry(country);
+                          }
+                        }}
                         required
                         aria-label="Country calling code"
-                        className="min-w-0 rounded-xl border border-[#dce3ec] bg-white px-2 py-3 text-sm text-[#081426] outline-none focus:border-[#397bff] focus:ring-2 focus:ring-[#397bff]/10"
-                    >
+                        className="w-full min-w-0 appearance-none bg-transparent py-3 text-sm text-[#081426] outline-none"
+                      >
                         {countries.map((country) => (
-                    <option
-                        key={`${country.name}-${country.code}`}
-                        value={country.code}
-                    >
-                        {country.flag} {country.code} — {country.name}
-                    </option>
-                   ))}
-               </select>
+                          <option
+                            key={`${country.name}-${country.code}`}
+                            value={`${country.name}|${country.code}`}
+                          >
+                            {country.code} — {country.name}
+                          </option>
+                        ))}
+                      </select>
 
-                    <input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        required
-                        autoComplete="tel-national"
-                        placeholder="7XX XXX XXX"
-                        className="min-w-0 w-full rounded-xl border border-[#dce3ec] bg-white px-4 py-3 text-sm text-[#081426] outline-none transition placeholder:text-[#9aa5b5] focus:border-[#397bff] focus:ring-2 focus:ring-[#397bff]/10"
-                       />
+                      <input
+                        type="hidden"
+                        name="countryCode"
+                        value={selectedCountry.code}
+                      />
                     </div>
 
-  <p className="mt-2 text-xs text-[#929cac]">
-    Select your country and enter your phone number without the country code.
-  </p>
-</div>
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      required
+                      autoComplete="tel-national"
+                      placeholder="7XX XXX XXX"
+                      className="min-w-0 w-full rounded-xl border border-[#dce3ec] bg-white px-4 py-3 text-sm text-[#081426] outline-none transition placeholder:text-[#9aa5b5] focus:border-[#397bff] focus:ring-2 focus:ring-[#397bff]/10"
+                    />
+                  </div>
+
+                  <p className="mt-2 text-xs text-[#929cac]">
+                    Select your country and enter your phone number without
+                    the country code.
+                  </p>
+                </div>
 
                 <div>
                   <label
@@ -745,15 +760,7 @@ function ContactPageContent() {
 
 export default function ContactPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-[#f5f8fc]">
-          <div className="container-width py-24 text-center">
-            Loading contact page...
-          </div>
-        </main>
-      }
-    >
+    <Suspense fallback={<main className="min-h-screen bg-white" />}>
       <ContactPageContent />
     </Suspense>
   );
