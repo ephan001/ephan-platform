@@ -1,5 +1,8 @@
 
+"use client";
+
 import Link from "next/link";
+import { useRef } from "react";
 
 const navigation = [
   { label: "Home", href: "/" },
@@ -13,6 +16,14 @@ const navigation = [
 ];
 
 export default function SiteHeader() {
+  const mobileMenuRef = useRef<HTMLDetailsElement>(null);
+
+  function closeMobileMenu() {
+    if (mobileMenuRef.current) {
+      mobileMenuRef.current.open = false;
+    }
+  }
+
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#081426]/95 text-white shadow-lg shadow-black/5 backdrop-blur-xl">
       <div className="container-width flex min-h-[84px] items-center justify-between gap-6">
@@ -63,8 +74,8 @@ export default function SiteHeader() {
           <span aria-hidden="true">↗</span>
         </Link>
 
-        {/* Mobile navigation */}
-        <details className="group relative lg:hidden">
+        {/* Mobile and tablet navigation */}
+        <details ref={mobileMenuRef} className="group relative lg:hidden">
           <summary className="flex cursor-pointer list-none items-center gap-3 rounded-lg border border-white/15 bg-white/[0.04] px-4 py-3 text-sm font-semibold text-white transition hover:border-[#397bff]/60 hover:bg-white/[0.08] [&::-webkit-details-marker]:hidden">
             Menu
             <span className="flex w-4 flex-col gap-[5px]" aria-hidden="true">
@@ -75,6 +86,7 @@ export default function SiteHeader() {
 
           <nav
             aria-label="Mobile navigation"
+            onClick={closeMobileMenu}
             className="absolute right-0 top-full mt-4 flex w-[min(320px,calc(100vw-36px))] flex-col rounded-xl border border-white/10 bg-[#0c1d35] p-4 shadow-2xl shadow-black/30"
           >
             <div className="mb-3 border-b border-white/10 px-3 pb-3">

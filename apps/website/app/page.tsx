@@ -690,7 +690,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CONTACT CTA */}
+            {/* CONTACT CTA */}
       <section className="dark-gradient relative overflow-hidden py-24 text-white sm:py-28">
         <div
           aria-hidden="true"
@@ -706,26 +706,27 @@ export default function Home() {
         />
 
         <div className="container-width relative z-10">
-          <div className="grid items-center gap-10 lg:grid-cols-[1fr_auto]">
-            <div className="max-w-3xl">
-              <p className="section-label mb-6 text-cyan-300">
-                Start a conversation
-              </p>
-              <h2 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
-                Your idea deserves the right technology.
-              </h2>
-              <p className="mt-6 max-w-2xl leading-8 text-blue-50/60">
-                Whether you need a personal website, professional portfolio,
-                business application, school or church platform, or custom
-                software, tell us what you have in mind. Let us explore
-                how to turn your vision into a practical solution.
-              </p>
-            </div>
+          <div className="max-w-3xl">
+            <p className="section-label mb-6 text-cyan-300">
+              Start a conversation
+            </p>
 
-            <div className="flex flex-col items-start gap-4 lg:items-end">
+            <h2 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+              Your idea deserves the right technology.
+            </h2>
+
+            <p className="mt-6 max-w-2xl leading-8 text-blue-50/60">
+              Whether you need a personal website, professional portfolio,
+              business application, school or church platform, or custom
+              software, tell us what you have in mind. Let us explore
+              how to turn your vision into a practical solution.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-6">
               <Link href="/contact" className="gold-button shrink-0">
                 Talk to our team <span aria-hidden="true">→</span>
               </Link>
+
               <Link
                 href="/faq"
                 className="text-sm font-medium text-blue-100/60 transition hover:text-white"
