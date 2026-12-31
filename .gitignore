@@ -43,3 +43,6 @@ coverage/
 *.backup
 *.backup.*
 *-backup.prisma
+# Cloudflare Workers / OpenNext
+.open-next/
+.wrangler/
